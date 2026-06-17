@@ -458,7 +458,21 @@ document.querySelectorAll('.level-card').forEach(card=>{
 el('picker-back').onclick=()=>{ show('home'); refreshHomeBests(); };
 el('picker-start').onclick=()=>{ if(pickContinents.size) startGame({section:'world',mode:pendingMode,continents:[...pickContinents]}); };
 const goHome=()=>{ cancelAnimationFrame(timerRAF); el('hud').classList.add('hidden'); show('home'); refreshHomeBests(); };
-el('quit-btn').onclick=goHome;
+// Quit mid-round: warn first, and if enough questions were answered, score the
+// partial round (set total to what was played) so it can still post to the
+// leaderboard. Under 3 answered is too thin to be a meaningful score.
+function quitRound(){
+  const answered = S ? S.idx + (S.answered?1:0) : 0;
+  if(answered>0 && answered<S.total){
+    const msg = answered>=3
+      ? `End the round now? You've answered ${answered} of ${S.total} — your score so far can still go on the leaderboard.`
+      : `End the round now? You've only answered ${answered} of ${S.total}, too few to post a score.`;
+    if(!confirm(msg)) return;
+    if(answered>=3){ cancelAnimationFrame(timerRAF); S.total=answered; finish(); return; }
+  }
+  goHome();
+}
+el('quit-btn').onclick=quitRound;
 el('results-home').onclick=goHome;
 el('results-again').onclick=()=>{ startGame(S.opts); };
 el('title').onclick=goHome;
@@ -567,7 +581,7 @@ function zoomCenter(f){ const r=el('quiz-map').getBoundingClientRect(); zoomAt(f
 })();
 
 /* ---------- boot ---------- */
-const V='10';   // cache-buster; bump on each deploy
+const V='11';   // cache-buster; bump on each deploy
 async function boot(){
   show('loading');
   const [cs,gj,ss,ug]=await Promise.all([
