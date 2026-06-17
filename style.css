@@ -68,6 +68,17 @@ h2{margin:.2em 0 .6em}
   animation:pulse 1.4s ease-out infinite}
 @keyframes pulse{0%{r:3; opacity:.9}100%{r:10; opacity:0}}
 
+/* satellite basemap mode: real imagery under translucent country outlines */
+.satimg{pointer-events:none}
+.sat-toggle{font-size:16px; line-height:1}
+.sat-toggle.on{background:var(--acc); border-color:var(--acc); color:#fff}
+body.sat .map-wrap{background:#0a1626}
+body.sat .country{fill:rgba(255,255,255,.012); stroke:rgba(255,255,255,.55); stroke-width:.4; pointer-events:all; transition:none}
+body.sat .country.sel{fill:rgba(159,208,239,.35)}
+body.sat .country.target{fill:rgba(224,83,61,.30); stroke:#ffec3d; stroke-width:1; animation:none}
+body.sat .country.foundok{fill:rgba(46,204,113,.5)!important; stroke:#0c5d3a}
+body.sat .country.foundbad{fill:rgba(231,76,60,.5)!important; stroke:#fff}
+
 /* quiz two-column: map left, answers right (stacks on narrow screens) */
 .quiz-cols{display:grid; grid-template-columns:1.05fr .95fr; gap:18px; align-items:start}
 .quiz-left{position:sticky; top:10px}

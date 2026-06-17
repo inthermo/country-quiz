@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Around the World — Country Quiz</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header>
@@ -100,6 +100,7 @@
         <div class="map-wrap">
           <svg id="quiz-map" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet"></svg>
           <div class="zoom-ctl">
+            <button id="sat-toggle" class="sat-toggle" aria-label="Toggle satellite view" title="Satellite view">🛰</button>
             <button id="zoom-in" aria-label="Zoom in">+</button>
             <button id="zoom-out" aria-label="Zoom out">−</button>
             <button id="zoom-reset" aria-label="Reset view">⤢</button>
@@ -152,6 +153,6 @@
   <div id="loading" class="screen">Loading the world…</div>
 </main>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

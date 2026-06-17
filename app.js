@@ -68,6 +68,35 @@ function fmtPaths(isoList, geo){
   isoList.forEach(iso=>{ const f=geo[iso]; if(f) s+=`<path class="country" data-c="${iso}" d="${f.d}"></path>`; });
   return s;
 }
+
+/* ---------- satellite basemap (NASA Blue Marble, public domain) ----------
+   The map uses a plain equirectangular projection (lon→x, lat→y over the full
+   globe), so a single equirectangular image placed at 0,0,W,H lines up exactly
+   with the country paths and pans/zooms with the viewBox for free. */
+let satOn = false;
+try{ satOn = localStorage.getItem('satOn')==='1'; }catch(e){}
+document.body.classList.toggle('sat', satOn);
+const satSrc   = () => 'bluemarble.jpg?v='+V;
+const satLayer = () => satOn
+  ? `<image class="satimg" href="${satSrc()}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"></image>`
+  : '';
+// Insert/remove the satellite layer on the live map without re-rendering, so the
+// current zoom/pan and any answer highlights are preserved when toggling.
+function applySatToggle(){
+  document.body.classList.toggle('sat', satOn);
+  const svg = el('quiz-map'); if(!svg) return;
+  let img = svg.querySelector('image.satimg');
+  if(satOn && !img){
+    img = document.createElementNS('http://www.w3.org/2000/svg','image');
+    img.setAttribute('class','satimg');
+    img.setAttribute('href', satSrc());
+    img.setAttributeNS('http://www.w3.org/1999/xlink','href', satSrc());
+    img.setAttribute('x','0'); img.setAttribute('y','0');
+    img.setAttribute('width', W); img.setAttribute('height', H);
+    img.setAttribute('preserveAspectRatio','none');
+    svg.insertBefore(img, svg.firstChild);
+  } else if(!satOn && img){ img.remove(); }
+}
 // Frame tightly on the target shape: pad for neighbour context, but enforce a
 // minimum span so tiny countries/states are clearly visible.
 function viewBoxTarget(c){
@@ -165,7 +194,7 @@ function nextQuestion(){
     el('options').classList.add('hidden');
     el('free-form').classList.add('hidden');
     setBaseView(viewBoxFind(S.pool, c));
-    svg.innerHTML=`<g>${DATA.basemap}</g>`;
+    svg.innerHTML=satLayer()+`<g>${DATA.basemap}</g>`;
     el('prompt').innerHTML=`Find on the map: <b>${c.name}</b> `+
       `<button type="button" class="speak" id="speak-btn" aria-label="Hear name">🔊</button>`;
     el('speak-btn').onclick=()=>speak(c.name);
@@ -183,7 +212,7 @@ function nextQuestion(){
     // highlight the target shape; ask for its name
     el('prompt').textContent = S.mode==='mc' ? 'Which one is highlighted?' : 'Type the highlighted name.';
     setBaseView(viewBoxTarget(c));
-    let inner = `<g>${DATA.basemap}</g>`;
+    let inner = satLayer()+`<g>${DATA.basemap}</g>`;
     if(DATA.geo[c.cca3]){
       inner += `<path class="country target" d="${DATA.geo[c.cca3].d}"></path>`;
     } else {
@@ -516,10 +545,22 @@ function zoomCenter(f){ const r=el('quiz-map').getBoundingClientRect(); zoomAt(f
   el('zoom-in').onclick=()=>zoomCenter(0.7);
   el('zoom-out').onclick=()=>zoomCenter(1.4);
   el('zoom-reset').onclick=()=>{ if(baseVB) setVB(baseVB.x,baseVB.y,baseVB.w,baseVB.h); };
+  const satBtn=el('sat-toggle');
+  if(satBtn){
+    satBtn.classList.toggle('on', satOn);
+    satBtn.setAttribute('aria-pressed', satOn?'true':'false');
+    satBtn.onclick=()=>{
+      satOn=!satOn;
+      try{ localStorage.setItem('satOn', satOn?'1':'0'); }catch(e){}
+      satBtn.classList.toggle('on', satOn);
+      satBtn.setAttribute('aria-pressed', satOn?'true':'false');
+      applySatToggle();
+    };
+  }
 })();
 
 /* ---------- boot ---------- */
-const V='8';   // cache-buster; bump on each deploy
+const V='9';   // cache-buster; bump on each deploy
 async function boot(){
   show('loading');
   const [cs,gj,ss,ug]=await Promise.all([
