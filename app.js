@@ -77,9 +77,8 @@ let satOn = false;
 try{ satOn = localStorage.getItem('satOn')==='1'; }catch(e){}
 document.body.classList.toggle('sat', satOn);
 const satSrc   = () => 'bluemarble.jpg?v='+V;
-const satLayer = () => satOn
-  ? `<image class="satimg" href="${satSrc()}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"></image>`
-  : '';
+const satImg   = () => `<image class="satimg" href="${satSrc()}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"></image>`;
+const satLayer = () => satOn ? satImg() : '';
 // Insert/remove the satellite layer on the live map without re-rendering, so the
 // current zoom/pan and any answer highlights are preserved when toggling.
 function applySatToggle(){
@@ -209,20 +208,28 @@ function nextQuestion(){
       answer(correct,null,null,c);
     };
   } else {
-    // highlight the target shape; ask for its name
-    el('prompt').textContent = S.mode==='mc' ? 'Which one is highlighted?' : 'Type the highlighted name.';
+    const isSat = S.mode==='sat';
+    // 'sat' = name the place from pure satellite imagery (no borders/outline);
+    // 'mc'/'free' highlight the target shape and ask for its name.
+    el('prompt').textContent = isSat ? 'Which one is shown? 🛰'
+      : (S.mode==='mc' ? 'Which one is highlighted?' : 'Type the highlighted name.');
     setBaseView(viewBoxTarget(c));
-    let inner = satLayer()+`<g>${DATA.basemap}</g>`;
-    if(DATA.geo[c.cca3]){
-      inner += `<path class="country target" d="${DATA.geo[c.cca3].d}"></path>`;
+    let inner;
+    if(isSat){
+      inner = satImg();                         // imagery only, framed on target — no outlines
     } else {
-      const [lat,lon]=c.latlng, [mx,my]=proj(lon,lat);
-      inner += `<circle class="marker" cx="${mx}" cy="${my}" r="3"></circle>`;
-      inner += `<circle class="marker-ring" cx="${mx}" cy="${my}" r="3"></circle>`;
+      inner = satLayer()+`<g>${DATA.basemap}</g>`;
+      if(DATA.geo[c.cca3]){
+        inner += `<path class="country target" d="${DATA.geo[c.cca3].d}"></path>`;
+      } else {
+        const [lat,lon]=c.latlng, [mx,my]=proj(lon,lat);
+        inner += `<circle class="marker" cx="${mx}" cy="${my}" r="3"></circle>`;
+        inner += `<circle class="marker-ring" cx="${mx}" cy="${my}" r="3"></circle>`;
+      }
     }
     svg.innerHTML=inner;
 
-    if(S.mode==='mc'){
+    if(S.mode==='mc' || isSat){
       el('free-form').classList.add('hidden');
       const opts=el('options'); opts.classList.remove('hidden');
       const distractPool = S.opts.continents ? S.pool : DATA.items.filter(x=>x.continent===c.continent);
@@ -560,7 +567,7 @@ function zoomCenter(f){ const r=el('quiz-map').getBoundingClientRect(); zoomAt(f
 })();
 
 /* ---------- boot ---------- */
-const V='9';   // cache-buster; bump on each deploy
+const V='10';   // cache-buster; bump on each deploy
 async function boot(){
   show('loading');
   const [cs,gj,ss,ug]=await Promise.all([
